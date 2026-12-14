@@ -207,7 +207,8 @@ static void draw_info_panel(WINDOW *win,
                             const char *label,
                             unsigned long generation,
                             int delay_ms,
-                            int mode_auto) {
+                            int mode_auto,
+                            int steady_state) {
     werase(win);
     box(win, 0, 0);
 
@@ -220,10 +221,12 @@ static void draw_info_panel(WINDOW *win,
     mvwprintw(win, 4, 2, "%.22s", label);
     wattroff(win, COLOR_PAIR(2));
 
-    mvwprintw(win, 6, 2, "Etat  : %s", mode_auto ? "AUTO " : "PAUSE");
+    int pop = grid_population(grid);
+    const char *state_str = (pop == 0) ? "EXTINCT" : (steady_state ? "STABLE " : (mode_auto ? "AUTO   " : "PAUSE  "));
+    mvwprintw(win, 6, 2, "Etat  : %s", state_str);
     mvwprintw(win, 7, 2, "Bords : %s", grid->boundary == BOUNDARY_TOROIDAL ? "Torique" : "Fixes  ");
     mvwprintw(win, 8, 2, "Gen.  : %lu", generation);
-    mvwprintw(win, 9, 2, "Pop.  : %d", grid_population(grid));
+    mvwprintw(win, 9, 2, "Pop.  : %d", pop);
     mvwprintw(win, 10, 2, "Delai : %d ms", delay_ms);
 
     wattron(win, COLOR_PAIR(1) | A_BOLD);
@@ -242,7 +245,7 @@ static void draw_info_panel(WINDOW *win,
     wattron(win, COLOR_PAIR(2));
     mvwprintw(win, 22, 2, "Edition (en PAUSE) :");
     wattroff(win, COLOR_PAIR(2));
-    mvwprintw(win, 23, 2, "Fleches : deplacer");
+    mvwprintw(win, 23, 2, "Fleches / Clic souris");
     mvwprintw(win, 24, 2, "Entree  : basculer cel.");
 
     wrefresh(win);
@@ -250,13 +253,16 @@ static void draw_info_panel(WINDOW *win,
 
 static AppState run_simulation(Grid *grid, const char *label) {
     Grid initial_snapshot;
+    Grid prev_grid;
     Grid scratch;
     grid_copy(&initial_snapshot, grid);
+    grid_copy(&prev_grid, grid);
     grid_init(&scratch, grid->boundary);
 
     unsigned long generation = 0;
     int delay_ms = DEFAULT_DELAY_MS;
     int mode_auto = 1;
+    int steady_state = 0;
     int cursor_r = GRID_ROWS / 2;
     int cursor_c = GRID_COLS / 2;
 
@@ -303,25 +309,30 @@ static AppState run_simulation(Grid *grid, const char *label) {
                     break;
                 case 's':
                 case 'S':
+                    grid_copy(&prev_grid, grid);
                     grid_step(grid, &scratch);
                     generation++;
+                    steady_state = grid_equals(grid, &prev_grid);
                     break;
                 case 'b':
                 case 'B':
                     grid->boundary = (grid->boundary == BOUNDARY_TOROIDAL)
                                          ? BOUNDARY_FIXED
                                          : BOUNDARY_TOROIDAL;
+                    steady_state = 0;
                     break;
                 case 'r':
                 case 'R':
                     grid_copy(grid, &initial_snapshot);
                     generation = 0;
+                    steady_state = 0;
                     break;
                 case 'c':
                 case 'C':
                     grid_clear(grid);
                     generation = 0;
                     mode_auto = 0;
+                    steady_state = 0;
                     break;
                 case KEY_UP:
                     if (!mode_auto) cursor_r = (cursor_r - 1 + GRID_ROWS) % GRID_ROWS;
@@ -340,7 +351,26 @@ static AppState run_simulation(Grid *grid, const char *label) {
                 case KEY_ENTER:
                     if (!mode_auto) {
                         grid->cells[cursor_r][cursor_c] = !grid->cells[cursor_r][cursor_c];
+                        steady_state = 0;
                     }
+                    break;
+                case KEY_MOUSE: {
+                    MEVENT ev;
+                    if (!mode_auto && getmouse(&ev) == OK) {
+                        int mr = ev.y - 1;
+                        int mc = ev.x - 1;
+                        if (mr >= 0 && mr < GRID_ROWS && mc >= 0 && mc < GRID_COLS) {
+                            cursor_r = mr;
+                            cursor_c = mc;
+                            grid->cells[mr][mc] = !grid->cells[mr][mc];
+                            steady_state = 0;
+                        }
+                    }
+                    break;
+                }
+                case KEY_RESIZE:
+                    clear();
+                    refresh();
                     break;
                 default:
                     break;
@@ -355,11 +385,16 @@ static AppState run_simulation(Grid *grid, const char *label) {
         }
 
         draw_game_grid(game_win, grid, cursor_r, cursor_c, !mode_auto);
-        draw_info_panel(info_win, grid, label, generation, delay_ms, mode_auto);
+        draw_info_panel(info_win, grid, label, generation, delay_ms, mode_auto, steady_state);
 
-        if (mode_auto) {
+        if (mode_auto && !steady_state) {
+            grid_copy(&prev_grid, grid);
             grid_step(grid, &scratch);
             generation++;
+            if (grid_equals(grid, &prev_grid)) {
+                steady_state = 1;
+                mode_auto = 0;
+            }
         }
 
         napms(delay_ms);
@@ -391,6 +426,7 @@ int ui_run(const char *initial_pattern_path, BoundaryMode initial_boundary) {
     cbreak();
     noecho();
     keypad(stdscr, TRUE);
+    mousemask(BUTTON1_PRESSED | BUTTON1_CLICKED, NULL);
 
     if (has_colors()) {
         start_color();

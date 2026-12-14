@@ -12,19 +12,24 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build C11 & Tests unitaires
+    name: Build C11, ASan/UBSan & Cppcheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installer gcc et libncurses-dev
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc make libncurses-dev
+      - name: Installer gcc, cppcheck et libncurses-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc make libncurses-dev cppcheck
+
+      - name: Analyse statique (cppcheck)
+        run: make lint
 
       - name: Compiler avec flags stricts (-Wall -Wextra -Werror)
         run: make all
 
-      - name: Executer la suite de tests unitaires
-        run: make test
+      - name: Executer les tests unitaires + AddressSanitizer/UBSan
+        run: |
+          make test
+          make asan
 
       - name: Tester le mode CLI headless
         run: |

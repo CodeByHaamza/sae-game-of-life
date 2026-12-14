@@ -33,6 +33,7 @@ typedef struct {
 void grid_init(Grid *grid, BoundaryMode boundary);
 void grid_clear(Grid *grid);
 void grid_copy(Grid *dst, const Grid *src);
+int grid_equals(const Grid *a, const Grid *b);
 void grid_randomize(Grid *grid, int density_percent);
 
 /* Simulation core */

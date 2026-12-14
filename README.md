@@ -4,70 +4,67 @@
 
 <br><br>
 
+<a href="https://univ-cotedazur.fr" target="_blank">
+  <img src="assets/logo-UCA.webp" alt="Université Côte d'Azur" height="48">
+</a>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://iut.univ-cotedazur.fr" target="_blank">
+  <img src="assets/IUT.webp" alt="IUT Nice Côte d'Azur" height="48">
+</a>
+
+<br>
+
+<sub><i>Projet d'année de <b>BUT 1 Informatique</b> — IUT Nice Côte d'Azur · Université Côte d'Azur</i></sub>
+
+<br><br>
+
 <a href="https://github.com/CodeByHaamza/sae-game-of-life/actions/workflows/ci.yml">
-  <img src="https://img.shields.io/github/actions/workflow/status/CodeByHaamza/sae-game-of-life/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0f172a&color=22c55e" alt="CI">
+  <img src="https://img.shields.io/github/actions/workflow/status/CodeByHaamza/sae-game-of-life/ci.yml?branch=main&style=for-the-badge&label=CI%20%2B%20ASan&labelColor=0f172a&color=22c55e" alt="CI">
 </a>
 <img src="https://img.shields.io/badge/C-ISO%20C11-3b82f6?style=for-the-badge&labelColor=0f172a" alt="C11">
-<img src="https://img.shields.io/badge/UI-ncurses-22d3ee?style=for-the-badge&labelColor=0f172a" alt="ncurses">
+<img src="https://img.shields.io/badge/UI-ncurses%20%2B%20souris-22d3ee?style=for-the-badge&labelColor=0f172a" alt="ncurses">
 <img src="https://img.shields.io/badge/Docker-ready-0ea5e9?style=for-the-badge&labelColor=0f172a&logo=docker&logoColor=white" alt="Docker">
 <img src="https://img.shields.io/badge/Licence-MIT-a78bfa?style=for-the-badge&labelColor=0f172a" alt="MIT">
 
-### L'automate cellulaire de John Conway (B3/S23) en C11 pur et ncurses, né en BUT 1 Informatique et entièrement refactoré.
+<br><br>
+
+<table>
+  <tr>
+    <td align="center"><b>7</b><br><sub>tests unitaires C</sub></td>
+    <td align="center"><b>ASan + UBSan</b><br><sub>0 fuite / UB</sub></td>
+    <td align="center"><b>5</b><br><sub>motifs intégrés</sub></td>
+    <td align="center"><b>2</b><br><sub>topologies (fixe / tore)</sub></td>
+    <td align="center"><b>CLI + TUI</b><br><sub>ncurses &amp; headless</sub></td>
+  </tr>
+</table>
 
 </div>
 
 ---
 
-## Aperçu animé
+## Aperçus animés (simulation B3/S23 réelle)
 
 <div align="center">
-  <img src="assets/simulation-preview.svg" alt="Aperçu animé du Canon de planeurs de Gosper" width="100%">
+  <img src="assets/simulation-preview.svg" alt="Aperçu animé du Canon de planeurs de Gosper dans le terminal ncurses" width="100%">
+  <br><br>
+  <img src="assets/patterns-carousel.svg" alt="Carrousel animé des motifs Pulsar, Pentadecathlon et R-Pentomino" width="100%">
 </div>
 
 ---
 
 ## Fonctionnalités
 
-- **Moteur C11 isolé de l'affichage** (`src/engine.c`) : règles B3/S23 strictes, double-buffer propre, comptage de population, reproductible en tests unitaires et en mode `--headless`.
-- **Deux topologies de grille** : bords fixes ou grille torique (`b` en direct ou `--toroidal` en CLI).
-- **Bibliothèque de motifs & chargeur de fichiers** (`patterns/`) :
-  - Grille aléatoire (densité 25 %)
-  - **Canon de planeurs de Gosper** (36 cellules initiales)
-  - **Planeur**, **Pulsar** (période 3), **Pentadecathlon** (période 15), **R-Pentomino**
-  - Chargement sécurisé de fichiers `.cells` / `Motif.txt` avec centrage automatique dans la grille
-- **Interface terminal `ncurses` réactive** (`src/ui.c`) : bannière animée en couleur, panneau latéral de statistiques en direct, mode **édition en pause** (flèches + `Entrée` pour poser/effacer des cellules), `r` pour réinitialiser, `c` pour vider.
+- **Moteur C11 pur isolé de l'UI** (`src/engine.c`) : règles de Conway B3/S23, double-buffering, comptage de population, détection d'extinction et d'état stable (`grid_equals`).
+- **Deux topologies** : bords fixes ou grille torique (`b` en direct ou `--toroidal` en CLI).
+- **Bibliothèque de motifs & chargeur `.cells`** (`patterns/`) : grille aléatoire (25 %), **Canon de planeurs de Gosper**, **Planeur**, **Pulsar**, **Pentadecathlon**, **R-Pentomino** et `Motif.txt`.
+- **Interface terminal `ncurses` interactive** (`src/ui.c`) : bannière animée, statistiques en direct, **édition clavier (flèches + `Entrée`) et souris (clic en pause)**, gestion du redimensionnement (`KEY_RESIZE`).
 - **Mode CLI headless** : exécute `N` générations sans terminal interactif (`--headless 30 --pattern patterns/gosper_glider_gun.cells`).
-
----
-
-## Architecture
-
-```text
-sae-game-of-life/
-├── .github/workflows/ci.yml   # Compilation stricte (-Werror), tests unitaires, smoke CLI & build Docker
-├── assets/                    # Bannières et aperçus SVG animés
-├── include/game_of_life.h     # API publique documentée (moteur + TUI)
-├── patterns/                  # Motifs prêts à charger (.cells)
-│   ├── glider.cells
-│   ├── gosper_glider_gun.cells
-│   ├── pentadecathlon.cells
-│   ├── pulsar.cells
-│   └── r_pentomino.cells
-├── src/
-│   ├── engine.c               # Simulation pure (aucune dépendance ncurses)
-│   ├── ui.c                   # Machine à états & rendu terminal ncurses
-│   └── main.c                 # Point d'entrée et parsing des options CLI
-├── tests/test_engine.c        # 6 tests unitaires C (oscillateurs, planeur, tore, Gosper, fichier)
-├── Dockerfile                 # Image multi-stage Debian slim + ncurses
-├── Makefile                   # Targets all, test, run, clean (-std=c11 -Wall -Wextra -Werror)
-└── Motif.txt                  # Motif historique conservé pour compatibilité
-```
 
 ---
 
 ## Démarrage rapide
 
-### Avec Docker (zéro installation locale)
+### Avec Docker
 
 ```bash
 docker build -t sae-game-of-life .
@@ -76,15 +73,14 @@ docker run -it --rm sae-game-of-life
 
 ### En local (Linux / macOS / WSL)
 
-Prérequis : `gcc`, `make` et les en-têtes `ncurses` (`libncurses-dev` sous Debian/Ubuntu).
-
 ```bash
 make all
 make test
+make asan    # Vérification AddressSanitizer + UBSan
 ./bin/game_of_life
 ```
 
-Exemples en ligne de commande :
+Exemples CLI :
 
 ```bash
 ./bin/game_of_life --pattern patterns/pulsar.cells --toroidal
@@ -95,19 +91,18 @@ Exemples en ligne de commande :
 
 ## Contrôles en simulation
 
-| Touche | Action |
+| Touche / Action | Effet |
 |---|---|
-| `a` ou `Espace` | Basculer entre mode **Auto** et **Pause** |
+| `a` ou `Espace` | Basculer **Auto** / **Pause** |
 | `s` | Avancer d'une génération (**Step**) |
 | `z` / `e` (ou `+` / `-`) | Accélérer / ralentir (20 ms à 1600 ms) |
-| `b` | Basculer les bords (**Fixes** ↔ **Torique**) |
-| `r` | Réinitialiser au motif de départ |
-| `c` | Vider la grille (passe en pause) |
-| `Flèches` + `Entrée` | Déplacer le curseur et basculer une cellule *(en pause)* |
+| `b` | Basculer bords **Fixes** ↔ **Torique** |
+| `r` / `c` | Réinitialiser au motif initial / vider la grille |
+| `Flèches` + `Entrée` ou **Clic** | Éditer les cellules *(en pause)* |
 | `q` | Retourner au menu principal |
 
 ---
 
 ## Contexte académique
 
-Projet initialement réalisé en **BUT 1 Informatique — IUT Nice Côte d'Azur** (Université Côte d'Azur), remis au propre pour corriger la gestion mémoire/fenêtres `ncurses`, éliminer la boucle récursive menu ↔ jeu, séparer le moteur testable de l'interface et ajouter une suite de tests unitaires, un `Dockerfile` et une CI GitHub Actions.
+Ce dépôt est un **projet d'année de BUT 1 Informatique** réalisé à l'**IUT Nice Côte d'Azur** (Université Côte d'Azur), remis au propre pour corriger la gestion mémoire/fenêtres `ncurses`, isoler la logique testable, ajouter les sanitizers C (`ASan`/`UBSan`), `cppcheck`, Docker et l'intégration continue.

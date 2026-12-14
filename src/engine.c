@@ -42,6 +42,13 @@ void grid_copy(Grid *dst, const Grid *src) {
     memcpy(dst->cells, src->cells, sizeof(dst->cells));
 }
 
+int grid_equals(const Grid *a, const Grid *b) {
+    if (!a || !b) {
+        return 0;
+    }
+    return memcmp(a->cells, b->cells, sizeof(a->cells)) == 0;
+}
+
 void grid_randomize(Grid *grid, int density_percent) {
     if (!grid) {
         return;

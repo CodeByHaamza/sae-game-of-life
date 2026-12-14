@@ -103,6 +103,24 @@ static void test_load_pattern_file_and_bounds(void) {
     assert(grid_load_file(&g, "patterns/does_not_exist.cells") == -1);
 }
 
+static void test_grid_equals_and_steady_state(void) {
+    Grid a, b, s;
+    grid_init(&a, BOUNDARY_FIXED);
+    grid_init(&s, BOUNDARY_FIXED);
+
+    /* Tub still life */
+    a.cells[4][5] = 1;
+    a.cells[5][4] = 1;
+    a.cells[5][6] = 1;
+    a.cells[6][5] = 1;
+
+    grid_copy(&b, &a);
+    assert(grid_equals(&a, &b) == 1);
+
+    grid_step(&a, &s);
+    assert(grid_equals(&a, &b) == 1);
+}
+
 int main(void) {
     test_block_still_life();
     test_blinker_oscillator();
@@ -110,7 +128,8 @@ int main(void) {
     test_toroidal_vs_fixed_boundaries();
     test_gosper_glider_gun_emits_glider();
     test_load_pattern_file_and_bounds();
+    test_grid_equals_and_steady_state();
 
-    printf("All 6 unit tests passed.\n");
+    printf("All 7 unit tests passed.\n");
     return 0;
 }
