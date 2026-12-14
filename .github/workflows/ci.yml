@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build C11 & Tests unitaires
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer gcc et libncurses-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc make libncurses-dev
+
+      - name: Compiler avec flags stricts (-Wall -Wextra -Werror)
+        run: make all
+
+      - name: Executer la suite de tests unitaires
+        run: make test
+
+      - name: Tester le mode CLI headless
+        run: |
+          ./bin/game_of_life --help
+          ./bin/game_of_life --headless 30 --pattern patterns/gosper_glider_gun.cells
+          ./bin/game_of_life --headless 10 --toroidal --pattern patterns/glider.cells
+
+  docker:
+    name: Build & Smoke Test Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image Docker
+        run: docker build -t sae-game-of-life:ci .
+
+      - name: Verifier les tests et l'executable dans le conteneur
+        run: |
+          docker run --rm --entrypoint ./bin/test_engine sae-game-of-life:ci
+          docker run --rm sae-game-of-life:ci --headless 15 --pattern patterns/pulsar.cells

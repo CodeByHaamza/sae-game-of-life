@@ -1,0 +1,13 @@
+bin/
+obj/
+*.o
+*.exe
+*.out
+*.tar
+*.zip
+*.cbp
+*.layout
+*.depend
+.vscode/
+.DS_Store
+Thumbs.db
