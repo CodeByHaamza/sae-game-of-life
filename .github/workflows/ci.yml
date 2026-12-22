@@ -37,8 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck
-      - run: make lint
+      # Dans l'image du projet, pour avoir la même version de cppcheck qu'en local
+      - run: docker build --target dev -t life-dev .
+      - run: docker run --rm -v "$PWD:/app" life-dev make lint
 
   docker:
     name: Installation complète (Docker)
