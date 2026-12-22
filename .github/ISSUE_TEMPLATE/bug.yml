@@ -1,0 +1,30 @@
+name: Bug
+description: Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+      description: Et ce que tu attendais à la place.
+    validations: { required: true }
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire
+      placeholder: |
+        1. Ouvrir le pulsar depuis le menu
+        2. ...
+    validations: { required: true }
+  - type: dropdown
+    id: partie
+    attributes:
+      label: Où ?
+      options: [Moteur, Motifs, Menu, Simulation, Ligne de commande, Installation, Documentation]
+    validations: { required: true }
+  - type: textarea
+    id: journal
+    attributes:
+      label: Journal
+      description: Sortie du programme, et `echo $TERM`.
+      render: text

@@ -6,47 +6,48 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
-    name: Build C11, ASan/UBSan & Cppcheck
+  tests:
+    name: Compilation et tests (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libncurses-dev python3-pyte
+      - run: make all
+      - name: Moteur et motifs, sous ASan et UBSan
+        run: make unit
+      - name: Vrai terminal, sous ASan et UBSan
+        run: make terminal
+
+  analyse:
+    name: Analyse statique (cppcheck)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Installer gcc, cppcheck et libncurses-dev
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc make libncurses-dev cppcheck
-
-      - name: Analyse statique (cppcheck)
-        run: make lint
-
-      - name: Compiler avec flags stricts (-Wall -Wextra -Werror)
-        run: make all
-
-      - name: Executer les tests unitaires + AddressSanitizer/UBSan
-        run: |
-          make test
-          make asan
-
-      - name: Tester le mode CLI headless
-        run: |
-          ./bin/game_of_life --help
-          ./bin/game_of_life --headless 30 --pattern patterns/gosper_glider_gun.cells
-          ./bin/game_of_life --headless 10 --toroidal --pattern patterns/glider.cells
+      - uses: actions/checkout@v7
+      # Dans l'image du projet, pour avoir la même version de cppcheck qu'en local
+      - run: docker build --target dev -t life-dev .
+      - run: docker run --rm -v "$PWD:/app" life-dev make lint
 
   docker:
-    name: Build & Smoke Test Docker
+    name: Installation complète (Docker)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Construire l'image Docker
-        run: docker build -t sae-game-of-life:ci .
-
-      - name: Verifier les tests et l'executable dans le conteneur
-        run: |
-          docker run --rm --entrypoint ./bin/test_engine sae-game-of-life:ci
-          docker run --rm sae-game-of-life:ci --headless 15 --pattern patterns/pulsar.cells
+      - uses: actions/checkout@v7
+      - run: docker build -t life .
+      - name: Compter les cellules du canon après 30 générations
+        run: docker run --rm life -n 30 -p /usr/local/share/life/patterns/gosper_glider_gun.cells | grep "population 41"
+      - name: Ouvrir le menu dans un terminal
+        run: script -qec "timeout --preserve-status 2 docker run --rm -t life" /dev/null | grep -q "Page blanche"

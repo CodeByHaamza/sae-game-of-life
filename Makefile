@@ -1,46 +1,49 @@
-CC ?= gcc
-CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic -O2 -Iinclude
-LDFLAGS ?= -lncurses
-ASAN_FLAGS := -std=c11 -Wall -Wextra -Werror -pedantic -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude
+CC      ?= cc
+CFLAGS  ?= -O2 -g
+WARN    := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Werror
+DEFINES := -D_XOPEN_SOURCE=700 -D_DEFAULT_SOURCE -DNCURSES_WIDECHAR=1
+SANITIZE := -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+PREFIX  ?= /usr/local
 
-TARGET := bin/game_of_life
-TEST_BIN := bin/test_engine
-TEST_ASAN := bin/test_engine_asan
+ENGINE  := src/world.c src/pattern.c
+SOURCES := $(ENGINE) src/ui.c src/main.c
+HEADERS := $(wildcard src/*.h)
 
-CORE_SRCS := src/engine.c
-APP_SRCS := src/main.c src/ui.c $(CORE_SRCS)
+.PHONY: all test unit terminal lint install run clean
 
-CORE_OBJS := obj/engine.o
-APP_OBJS := obj/main.o obj/ui.o $(CORE_OBJS)
+all: bin/life
 
-.PHONY: all test asan lint run clean
+bin/life: $(SOURCES) $(HEADERS) | bin
+	$(CC) $(WARN) $(DEFINES) $(CFLAGS) $(SOURCES) -o $@ $(LDFLAGS) -lncursesw
 
-all: $(TARGET)
+bin/life-asan: $(SOURCES) $(HEADERS) | bin
+	$(CC) $(WARN) $(DEFINES) $(CFLAGS) $(SANITIZE) $(SOURCES) -o $@ -lncursesw
 
-$(TARGET): $(APP_OBJS) | bin
-	$(CC) $(APP_OBJS) -o $@ $(LDFLAGS)
+bin/test_life: tests/test_life.c $(ENGINE) $(HEADERS) | bin
+	$(CC) $(WARN) $(DEFINES) $(CFLAGS) $(SANITIZE) tests/test_life.c $(ENGINE) -o $@
 
-$(TEST_BIN): tests/test_engine.c $(CORE_OBJS) | bin
-	$(CC) $(CFLAGS) tests/test_engine.c $(CORE_OBJS) -o $@
+# Tout est testé sous AddressSanitizer et UndefinedBehaviorSanitizer.
+test: unit terminal
 
-test: $(TEST_BIN)
-	./$(TEST_BIN)
+unit: bin/test_life
+	./bin/test_life
 
-asan: | bin
-	$(CC) $(ASAN_FLAGS) tests/test_engine.c $(CORE_SRCS) -o $(TEST_ASAN)
-	./$(TEST_ASAN)
+terminal: bin/life-asan
+	python3 tests/test_terminal.py ./bin/life-asan
 
 lint:
-	cppcheck --enable=warning,performance,portability --std=c11 --error-exitcode=1 -I include src tests
+	cppcheck --enable=warning,performance,portability,style --std=c11 --error-exitcode=1 --inline-suppr \
+		--suppress=missingIncludeSystem --suppress=normalCheckLevelMaxBranches --quiet -j4 $(DEFINES) src tests
 
-run: all
-	./$(TARGET)
+install: bin/life
+	install -Dm755 bin/life $(DESTDIR)$(PREFIX)/bin/life
+	install -Dm644 -t $(DESTDIR)$(PREFIX)/share/life/patterns patterns/*
 
-obj/%.o: src/%.c include/game_of_life.h | obj
-	$(CC) $(CFLAGS) -c $< -o $@
+run: bin/life
+	./bin/life
 
-bin obj:
+bin:
 	mkdir -p $@
 
 clean:
-	rm -rf bin obj
+	rm -rf bin

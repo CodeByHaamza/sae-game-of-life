@@ -1,33 +1,17 @@
-FROM gcc:14-bookworm AS builder
-
+FROM debian:trixie-slim AS dev
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libncurses-dev \
-    make \
+    gcc libc6-dev libncurses-dev make cppcheck python3-pyte \
     && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
-COPY Makefile ./
-COPY include ./include
-COPY src ./src
-COPY tests ./tests
-COPY patterns ./patterns
-COPY Motif.txt ./
 
-RUN make all && make test
+FROM dev AS build
+COPY . .
+RUN make install DESTDIR=/out
 
-FROM debian:bookworm-slim
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libncurses6 \
-    ncurses-term \
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libncursesw6 ncurses-term \
     && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-COPY --from=builder /app/bin/game_of_life /app/bin/game_of_life
-COPY --from=builder /app/bin/test_engine /app/bin/test_engine
-COPY --from=builder /app/patterns /app/patterns
-COPY --from=builder /app/Motif.txt /app/Motif.txt
-
-ENV TERM=xterm-256color
-
-ENTRYPOINT ["./bin/game_of_life"]
+COPY --from=build /out/ /
+ENV TERM=xterm-256color LANG=C.UTF-8
+USER nobody
+ENTRYPOINT ["life"]

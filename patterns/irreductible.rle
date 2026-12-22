@@ -1,0 +1,4 @@
+#N Irréductible
+#C Disparaît entièrement après 130 générations.
+x = 8, y = 3, rule = B3/S23
+6bob$2o6b$bo3b3o!
