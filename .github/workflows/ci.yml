@@ -17,6 +17,7 @@ jobs:
   tests:
     name: Compilation et tests (${{ matrix.cc }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -24,7 +25,7 @@ jobs:
     env:
       CC: ${{ matrix.cc }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libncurses-dev python3-pyte
       - run: make all
       - name: Moteur et motifs, sous ASan et UBSan
@@ -35,8 +36,9 @@ jobs:
   analyse:
     name: Analyse statique (cppcheck)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Dans l'image du projet, pour avoir la même version de cppcheck qu'en local
       - run: docker build --target dev -t life-dev .
       - run: docker run --rm -v "$PWD:/app" life-dev make lint
@@ -44,8 +46,9 @@ jobs:
   docker:
     name: Installation complète (Docker)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t life .
       - name: Compter les cellules du canon après 30 générations
         run: docker run --rm life -n 30 -p /usr/local/share/life/patterns/gosper_glider_gun.cells | grep "population 41"
